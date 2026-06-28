@@ -125,7 +125,7 @@ export default function LearningClarityPage() {
               className="absolute left-4 top-4 w-5/6 aspect-[4/5] rounded-[2rem] overflow-hidden border-4 border-[#012321] shadow-2xl z-20"
             >
               <Image
-                src="https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?q=80&w=2070&auto=format&fit=crop"
+                src="https://images.unsplash.com/photo-1687547721091-45d8c1a77cb0?q=80&w=1869&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
                 alt="Comfortable learning space"
                 fill
                 className="object-cover"
