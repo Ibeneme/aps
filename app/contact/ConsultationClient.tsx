@@ -54,7 +54,7 @@ export default function ConsultationPage() {
 
     // Validate Inquiry Message and Name for gibberish/unusual strings
     if (hasGibberishWords(formData.message) || hasGibberishWords(formData.name)) {
-      setErrorMessage("cannot send: Inquiry contains unusual or unreadable text patterns.");
+      setErrorMessage("cannot send: Inquiry or Name contains unusual or unreadable text patterns.");
       return;
     }
 
