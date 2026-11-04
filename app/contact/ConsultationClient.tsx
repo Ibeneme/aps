@@ -9,7 +9,7 @@ import {
   ChevronRight,
   CheckCircle,
 } from "lucide-react";
-import SEO from "@/components/SEO"; // ← Added SEO Import
+import SEO from "@/components/SEO";
 
 export default function ConsultationPage() {
   const [formData, setFormData] = useState({
@@ -21,12 +21,43 @@ export default function ConsultationPage() {
   });
 
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
   const [showSuccessModal, setShowSuccessModal] = useState(false);
 
   const locations = ["Dallas", "Houston"];
 
+  // Helper validation function to check for unusual gibberish/random mixed-case words
+  const hasGibberishWords = (text: string) => {
+    const words = text.trim().split(/\s+/);
+    for (const word of words) {
+      const cleanWord = word.replace(/[^a-zA-Z]/g, "");
+      if (cleanWord.length < 4) continue;
+
+      let caseFlips = 0;
+      for (let i = 0; i < cleanWord.length - 1; i++) {
+        const currentIsUpper = cleanWord[i] === cleanWord[i].toUpperCase() && cleanWord[i] !== cleanWord[i].toLowerCase();
+        const nextIsUpper = cleanWord[i + 1] === cleanWord[i + 1].toUpperCase() && cleanWord[i + 1] !== cleanWord[i + 1].toLowerCase();
+        if (currentIsUpper !== nextIsUpper) {
+          caseFlips++;
+        }
+      }
+      if (caseFlips > 2) {
+        return true;
+      }
+    }
+    return false;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMessage("");
+
+    // Validate Inquiry Message and Name for gibberish/unusual strings
+    if (hasGibberishWords(formData.message) || hasGibberishWords(formData.name)) {
+      setErrorMessage("cannot send: Inquiry contains unusual or unreadable text patterns.");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -53,7 +84,7 @@ export default function ConsultationPage() {
       });
     } catch (err: any) {
       console.error("Submission error:", err);
-     
+      setErrorMessage("cannot send: " + (err.message || "Submission failed"));
     } finally {
       setLoading(false);
     }
@@ -70,12 +101,12 @@ export default function ConsultationPage() {
       />
 
       <div className="bg-[#FAF8F5] min-h-screen">
-        {/* Hero Section (same as before) */}
+        {/* Hero Section */}
         <section className="bg-[#023B37] pt-32 pb-20 lg:pt-40 lg:pb-28 relative overflow-hidden">
           <div className="absolute inset-0 bg-[radial-gradient(at_top_right,#067F76_0%,transparent_50%)] opacity-30" />
 
           <div className="max-w-5xl mx-auto px-6 relative z-10 text-center">
-            <h1 className="text-5xl md:text-7xl font-bold  text-white tracking-tighter mb-6 leading-tight">
+            <h1 className="text-5xl md:text-7xl font-bold text-white tracking-tighter mb-6 leading-tight">
               Begin Your Journey to
               <br />
               <span className="text-[#67E8D6]">Clinical Clarity</span>
@@ -85,10 +116,10 @@ export default function ConsultationPage() {
             </p>
             <a
               href="#form"
-              className="inline-flex text-white   items-center gap-3 px-10 py-4 bg-[#067F76] hover:bg-[#056b63] text-lg font-semibold rounded-2xl transition-all duration-300 shadow-xl hover:shadow-2xl"
+              className="inline-flex text-white items-center gap-3 px-10 py-4 bg-[#067F76] hover:bg-[#056b63] text-lg font-semibold rounded-2xl transition-all duration-300 shadow-xl hover:shadow-2xl"
             >
               Start Your Inquiry{" "}
-              <ChevronRight className="w-5 h-5 text-white " />
+              <ChevronRight className="w-5 h-5 text-white" />
             </a>
           </div>
         </section>
@@ -138,8 +169,13 @@ export default function ConsultationPage() {
                     Tell Us About You
                   </h2>
 
+                  {errorMessage && (
+                    <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-2xl text-sm font-medium">
+                      {errorMessage}
+                    </div>
+                  )}
+
                   <form onSubmit={handleSubmit} className="space-y-8">
-                    {/* Form fields remain the same - using previous improved styling */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
                         <label className="block text-sm font-semibold text-[#023B37] mb-2">
@@ -163,7 +199,7 @@ export default function ConsultationPage() {
                         <input
                           required
                           type="email"
-                          placeholder="jane@example.com"
+                          placeholder="Jane@Example.com"
                           className="w-full px-5 py-4 rounded-2xl border border-stone-200 focus:border-[#067F76] focus:ring-2 focus:ring-[#067F76]/20 outline-none transition-all"
                           value={formData.email}
                           onChange={(e) =>
@@ -243,14 +279,10 @@ export default function ConsultationPage() {
           </div>
         </section>
 
-        {/* BEAUTIFUL ANIMATED BLURRED SUCCESS MODAL */}
+        {/* SUCCESS MODAL */}
         {showSuccessModal && (
           <div className="fixed inset-0 bg-black/60 backdrop-blur-xl z-[100] flex items-center justify-center p-6 animate-fadeIn">
-            <div
-              className="bg-white rounded-3xl max-w-md w-full p-12 text-center relative 
-                        animate-modalPop shadow-2xl"
-            >
-              {/* Success Icon with Animation */}
+            <div className="bg-white rounded-3xl max-w-md w-full p-12 text-center relative animate-modalPop shadow-2xl">
               <div className="mx-auto w-24 h-24 bg-emerald-100 rounded-full flex items-center justify-center mb-8 animate-scaleIn">
                 <CheckCircle className="w-16 h-16 text-emerald-600" />
               </div>
