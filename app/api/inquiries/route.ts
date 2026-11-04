@@ -6,7 +6,7 @@ import nodemailer from 'nodemailer';
 /**
  * Configure Nodemailer with Zoho SMTP
  */
-const ZOHO_EMAIL_ADMIN = 'ariad@ariadpsychservices.com';
+const ZOHO_EMAIL_ADMIN = 'info@ariadpsychservices.com';
 
 const transporter = nodemailer.createTransport({
     host: 'smtp.zoho.com',
