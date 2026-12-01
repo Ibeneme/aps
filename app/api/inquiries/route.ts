@@ -1,151 +1,115 @@
-import { NextResponse } from 'next/server';
-import { connectDB } from '@/lib/mongodb';
-import Inquiry from '@/lib/models/Inquiry';
-import nodemailer from 'nodemailer';
+import { NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/auth";
+import { adminRecipients, emailShell, getTransporter, isEmailConfigured } from "@/lib/email";
+import { clientIp, jsonError, rateLimit, readJson, serverError } from "@/lib/http";
+import { isLocale, type Locale } from "@/lib/i18n/config";
+import { adminNotification, clientConfirmation } from "@/lib/inquiry-email";
+import Inquiry from "@/lib/models/Inquiry";
+import { connectDB } from "@/lib/mongodb";
 
-/**
- * Configure Nodemailer with Zoho SMTP
- */
-const ZOHO_EMAIL_ADMIN = 'info@ariadpsychservices.com';
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
-const transporter = nodemailer.createTransport({
-    host: 'smtp.zoho.com',
-    port: 465,
-    secure: true,
-    auth: {
-        user: process.env.ZOHO_EMAIL,
-        pass: process.env.ZOHO_APP_PASSWORD?.replace(/\s/g, ''),
-    },
-});
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const LOCATIONS = ["Dallas", "Houston", "Telehealth"];
 
-/**
- * Styling constants
- */
-const emailWrapperStyle = `
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.7;
-  color: #334155;
-  max-width: 600px;
-  margin: 40px auto;
-  padding: 40px;
-  border: 1px solid #e2e8f0;
-  border-radius: 24px;
-  background-color: #FAF8F5;
-`;
-
-const headerStyle = "color: #023B37; font-weight: 800; font-size: 28px; margin-bottom: 24px; letter-spacing: -0.02em;";
-const accentStyle = "color: #067F76; font-weight: 600;";
-
-export async function GET() {
-    console.log("[API GET] /api/inquiries requested");
-    try {
-        console.log("[API GET] Attempting to connect to DB...");
-        await connectDB();
-        console.log("[API GET] DB connected. Fetching inquiries...");
-        const inquiries = await Inquiry.find({}).sort({ created_at: -1 }).lean();
-        console.log(`[API GET] Successfully fetched ${inquiries.length} inquiries.`);
-        return NextResponse.json(inquiries);
-    } catch (error) {
-        console.error("[API GET ERROR] Failed fetching inquiries:", error);
-        return NextResponse.json({ error: "Failed to fetch inquiries" }, { status: 500 });
-    }
+/** GET /api/inquiries — admin only (contains client PII). */
+export async function GET(req: Request) {
+  const auth = requireAdmin(req);
+  if (!auth.ok) return auth.response;
+  try {
+    await connectDB();
+    const docs = await Inquiry.find({}).sort({ created_at: -1 }).lean();
+    const inquiries = docs.map((d) => ({
+      id: String(d._id),
+      name: d.name,
+      email: d.email,
+      phone: d.phone,
+      location: d.location,
+      service: d.service || "",
+      message: d.message,
+      locale: d.locale || "en",
+      status: d.status || "new",
+      read: Boolean(d.read),
+      created_at: new Date(d.created_at).toISOString(),
+    }));
+    return NextResponse.json({ inquiries });
+  } catch (error) {
+    return serverError("inquiries:list", error);
+  }
 }
 
+/** POST /api/inquiries — public contact form. */
 export async function POST(req: Request) {
-    console.log("[API POST] /api/inquiries submission started");
-    try {
-        const body = await req.json();
-        console.log("[API POST] Request payload received:", {
-            name: body.name,
-            email: body.email,
-            location: body.location,
-            hasPhone: !!body.phone,
-            hasMessage: !!body.message
-        });
+  if (!rateLimit(`inquiry:${clientIp(req)}`, 5, 10 * 60_000)) {
+    return jsonError("Too many submissions. Please try again shortly.", 429);
+  }
 
-        // 1. Connect to DB & Save
-        console.log("[API POST] Connecting to MongoDB...");
-        await connectDB();
-        console.log("[API POST] MongoDB connected successfully.");
+  const body = await readJson<Record<string, unknown>>(req);
+  if (!body) return jsonError("Invalid request.");
 
-        console.log("[API POST] Creating Inquiry document in database...");
-        const newInquiry = await Inquiry.create({
-            name: body.name,
-            email: body.email,
-            phone: body.phone,
-            location: body.location,
-            message: body.message,
-        });
-        console.log("[API POST] Inquiry successfully saved with ID:", newInquiry._id);
+  // Honeypot: real users never fill the hidden "company" field.
+  if (typeof body.company === "string" && body.company.trim()) {
+    return NextResponse.json({ success: true }, { status: 201 });
+  }
 
-        // 2. Send Notifications via Zoho SMTP
-        try {
-            console.log("[API POST] Preparing client and admin confirmation emails...");
-            const clientEmailHtml = `
-              <div style="${emailWrapperStyle}">
-                <h1 style="${headerStyle}">Thank you, ${body.name}!</h1>
-                
-                <p>Thank you for reaching out to <strong>Ariad Psychological Services</strong>. We have received your inquiry for our <strong>${body.location}</strong> location.</p>
-                
-                <p>At Ariad Psychological Services, we believe that understanding and support provide a steady foundation for navigating life's challenges. Our goal is to offer compassionate, evidence-based assessment that helps you gain clarity, confidence, and direction.</p>
-                
-                <p>A member of our team will review your inquiry and contact you shortly to discuss your needs and how we can best support you on your path to <span style="${accentStyle}">clinical clarity</span>.</p>
-                
-                <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #e2e8f0; font-size: 13px; color: #64748b;">
-                  <p>Confidentiality is our priority. If you need to update your inquiry, please feel free to reply to this email.</p>
-                </div>
-              </div>
-            `;
+  const s = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+  const data = {
+    name: s(body.name, 120),
+    email: s(body.email, 200).toLowerCase(),
+    phone: s(body.phone, 40),
+    location: s(body.location, 60),
+    service: s(body.service, 80),
+    message: s(body.message, 5000),
+    locale: (isLocale(s(body.locale, 5)) ? s(body.locale, 5) : "en") as Locale,
+  };
 
-            // Email to Client
-            console.log(`[API POST] Sending email to client: ${body.email}`);
-            await transporter.sendMail({
-                from: `Ariad Psychological Services <${process.env.ZOHO_EMAIL}>`,
-                to: body.email,
-                bcc: 'ariad@ariadpsychservices.com',
-                subject: 'We have received your inquiry - Ariad Psychological Services',
-                html: clientEmailHtml,
-            });
-            console.log("[API POST] Client email sent successfully.");
+  const fields: Record<string, string> = {};
+  if (data.name.length < 2) fields.name = "required";
+  if (!EMAIL_RE.test(data.email)) fields.email = "invalid";
+  if (data.phone.replace(/\D/g, "").length < 7) fields.phone = "invalid";
+  if (!LOCATIONS.includes(data.location)) fields.location = "required";
+  if (data.message.length < 10) fields.message = "short";
+  if (Object.keys(fields).length) return jsonError("Validation failed.", 422, { fields });
 
-            // Email to Admin
-            console.log(`[API POST] Sending email notification to admin(s): ${ZOHO_EMAIL_ADMIN}`);
-            await transporter.sendMail({
-                from: `Inquiry System <${process.env.ZOHO_EMAIL}>`,
-                to: [ZOHO_EMAIL_ADMIN, 'ariad@ariadpsychservices.com'],
-                subject: `New Inquiry: ${body.name} (${body.location})`,
-                html: `
-                  <div style="${emailWrapperStyle}">
-                    <h2 style="${headerStyle}">New Inquiry Received</h2>
-                    <p><strong>Name:</strong> ${body.name}</p>
-                    <p><strong>Email:</strong> ${body.email}</p>
-                    <p><strong>Phone:</strong> ${body.phone || 'Not provided'}</p>
-                    <p><strong>Location:</strong> ${body.location}</p>
-                    <p><strong>Message:</strong></p>
-                    <blockquote style="background: #f1f5f9; padding: 15px; border-left: 4px solid #067F76; border-radius: 6px; margin: 10px 0;">
-                      ${body.message || 'No additional message provided.'}
-                    </blockquote>
-                  </div>
-                `,
-            });
-            console.log("[API POST] Admin email notification sent successfully.");
+  try {
+    await connectDB();
+    const inquiry = await Inquiry.create(data);
 
-        } catch (emailError) {
-            console.error("[API POST EMAIL ERROR] Failed to send email notifications via Zoho:", emailError);
-        }
-
-        console.log("[API POST] Request completed successfully.");
-        return NextResponse.json({
-            success: true,
-            message: "Inquiry submitted successfully",
-            data: newInquiry
-        }, { status: 201 });
-
-    } catch (error: any) {
-        console.error("[API POST CRITICAL ERROR] Error creating inquiry:", error);
-        return NextResponse.json({
-            error: "Failed to submit inquiry",
-            details: error.message
-        }, { status: 500 });
+    if (isEmailConfigured()) {
+      const transporter = getTransporter();
+      const confirmation = clientConfirmation(data.locale, data.name, data.location);
+      const results = await Promise.allSettled([
+        transporter.sendMail({
+          from: `ARIAD Psychological Services <${process.env.ZOHO_EMAIL}>`,
+          to: data.email,
+          subject: confirmation.subject,
+          html: emailShell(confirmation.title, confirmation.html),
+        }),
+        transporter.sendMail({
+          from: `ARIAD Inquiries <${process.env.ZOHO_EMAIL}>`,
+          to: adminRecipients(),
+          replyTo: data.email,
+          subject: `New inquiry: ${data.name} (${data.location})`,
+          html: emailShell(
+            "New inquiry received",
+            adminNotification({
+              Name: data.name,
+              Email: data.email,
+              Phone: data.phone,
+              Location: data.location,
+              Service: data.service,
+              Language: data.locale.toUpperCase(),
+              Message: data.message,
+            }),
+          ),
+        }),
+      ]);
+      results.forEach((r) => r.status === "rejected" && console.error("[inquiries] email failed:", r.reason));
     }
+
+    return NextResponse.json({ success: true, id: String(inquiry._id) }, { status: 201 });
+  } catch (error) {
+    return serverError("inquiries:create", error);
+  }
 }

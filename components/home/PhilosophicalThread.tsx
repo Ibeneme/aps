@@ -3,233 +3,205 @@
 import React from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import {
-  Compass,
-  ShieldCheck,
-  HeartHandshake,
-  ArrowUpRight,
-} from "lucide-react";
-import phase1 from "../../assests/images/hero.png";
-import phase2 from "../../assests/images/phase2.png";
-import phase3 from "../../assests/images/phase3.png";
+import { Compass, ShieldCheck, HeartHandshake } from "lucide-react";
+
+const phases = [
+  {
+    step: "01",
+    tag: "Phase 01 · Listening",
+    title: "Deep Understanding",
+    badge: "Thoughtful Exploration",
+    description:
+      "We take time to truly listen — exploring your story, experiences, daily life, and what matters most to you or your child.",
+    image:
+      "https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&w=1400&q=80",
+    alt: "Clinician listening attentively during a calm one-on-one consultation",
+    surface: "bg-[#023B37] text-white border-[#0e4d48]",
+    accentText: "text-[#e6f46a]",
+    imageFirstOnDesktop: false,
+  },
+  {
+    step: "02",
+    tag: "Phase 02 · Clarity",
+    title: "Thoughtful Guidance",
+    badge: "Personalized Guidance",
+    description:
+      "We move at a careful, respectful pace — offering clear strategies and practical tools while always listening to your needs and preferences.",
+    image:
+      "https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=1400&q=80",
+    alt: "Therapist and client reviewing clear strategies together in a bright room",
+    surface: "bg-[#065852] text-white border-[#14736c]",
+    accentText: "text-[#e6f46a]",
+    imageFirstOnDesktop: true,
+  },
+  {
+    step: "03",
+    tag: "Phase 03 · Partnership",
+    title: "Empathetic Partnership",
+    badge: "Ongoing Support",
+    description:
+      "We walk alongside you as true partners — listening deeply, respecting your values, and working together to create a path that feels right for your family.",
+    image:
+      "https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=1400&q=80",
+    alt: "Supportive family walking together outdoors in warm natural light",
+    surface:
+      "bg-gradient-to-br from-[#067F76] via-[#045751] to-[#023B37] text-white border-[#168c83]",
+    accentText: "text-[#e6f46a]",
+    imageFirstOnDesktop: false,
+  },
+] as const;
+
+function PhaseIcon({ step }: { step: string }) {
+  if (step === "01") return <Compass className="h-5 w-5 sm:h-6 sm:w-6" />;
+  if (step === "02") return <ShieldCheck className="h-5 w-5 sm:h-6 sm:w-6" />;
+  return <HeartHandshake className="h-5 w-5 sm:h-6 sm:w-6" />;
+}
 
 export default function PhilosophicalThread() {
-  const scrollTriggerConfig = { once: true, margin: "-100px" };
+  const viewportConfig = { once: true, amount: "some" as const };
 
   return (
     <section
-      className="bg-white py-16 sm:py-24 lg:py-36 relative overflow-hidden"
       id="philosophy"
+      aria-labelledby="philosophy-heading"
+      className="relative overflow-x-clip bg-[#F8FAF9] py-20 sm:py-28 lg:py-32"
     >
-      {/* Decorative Subtle Line Art Articulating "Ariadne's Thread" */}
+      {/* Subtle decorative thread curve in deep teal */}
       <div
-        className="absolute inset-0 pointer-events-none opacity-30 lg:opacity-40"
         aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden opacity-45"
       >
         <svg
-          className="w-full h-full text-[#067F76]/10"
-          viewBox="0 0 1440 800"
+          className="h-full w-full text-[#067F76]/15"
+          viewBox="0 0 1440 900"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
           <path
-            d="M-100 200C300 400 500 100 800 500C1100 900 1200 300 1600 600"
+            d="M-80 180C320 360 520 90 840 460C1120 780 1240 280 1560 540"
             stroke="currentColor"
             strokeWidth="2"
             strokeDasharray="8 8"
           />
-          <path
-            d="M-50 250C350 450 450 50 750 450C1050 850 1250 250 1550 550"
-            stroke="#8C6D53"
-            strokeWidth="1"
-            opacity="0.3"
-          />
         </svg>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        {/* --- HEADER INTRODUCTION (ZOOM & FADE IN) --- */}
+      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* Section Header */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          whileInView={{ opacity: 1, scale: 1 }}
-          viewport={scrollTriggerConfig}
-          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-          className="max-w-3xl mx-auto text-center mb-12 sm:mb-20 lg:mb-28 space-y-4"
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={viewportConfig}
+          transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+          className="mx-auto max-w-3xl text-center"
         >
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#023B37]/5 border border-[#023B37]/10">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#067F76]" />
-            <span className="text-[10px] sm:text-[11px] tracking-[0.25em] uppercase text-[#067F76] font-extrabold">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#023B37]/15 bg-white px-3.5 py-1.5 shadow-xs">
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 rounded-full bg-[#b9c83c]"
+            />
+            <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#023B37]">
               Our Philosophical Thread
             </span>
           </div>
-          <h2 className="text-2xl sm:text-4xl lg:text-5xl font-black text-[#023B37] tracking-tight leading-tight">
-            Ariad's Thread: <br />
-            <span className="text-[#067F76]">Navigating Life's Maze</span>
+
+          <h2
+            id="philosophy-heading"
+            className="mt-5 text-3xl font-extrabold tracking-tight text-[#023B37] sm:text-4xl lg:text-5xl"
+          >
+            Ariad&apos;s Thread:{" "}
+            <span className="block text-[#067F76] sm:inline">
+              Navigating Life&apos;s Maze
+            </span>
           </h2>
-          <p className="text-slate-600 text-sm sm:text-base lg:text-lg leading-relaxed pt-2 sm:pt-4 font-normal max-w-2xl mx-auto">
+
+          <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base lg:text-lg">
             In classical mythology, the golden thread given to Theseus guided
             him safely out of the labyrinth. We believe understanding and
             support work the same way — a gentle, steady thread that helps
             families and individuals find clarity and move forward through
-            life's challenges.
+            life&apos;s challenges.
           </p>
         </motion.div>
 
-        {/* --- CUSTOM ASYMMETRIC MASONRY / BENTO GRID --- */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 auto-rows-auto lg:auto-rows-[220px]">
-          {/* CARD 1: Deep Understanding */}
-          <motion.div
-            initial={{ opacity: 0, x: -40 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={scrollTriggerConfig}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-            className="lg:col-span-7 lg:row-span-2 relative group overflow-hidden bg-[#023B37] rounded-[2rem] sm:rounded-[2.5rem] p-6 sm:p-10 lg:p-12 flex flex-col justify-between text-white border border-[#023B37] transition-all duration-500 hover:-translate-y-1 min-h-[280px] lg:min-h-0"
-          >
-            <div className="absolute bottom-0 right-0 w-64 h-64 sm:w-80 sm:h-80 rounded-full bg-[#067F76]/20 blur-[50px] sm:blur-[60px] translate-x-12 translate-y-12" />
+        {/* Three Balanced Phase Rows */}
+        <div className="mt-12 space-y-6 sm:mt-16 sm:space-y-8">
+          {phases.map((phase, index) => (
+            <motion.article
+              key={phase.step}
+              initial={{ opacity: 0, y: 28 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={viewportConfig}
+              transition={{
+                duration: 0.65,
+                delay: index * 0.08,
+                ease: [0.16, 1, 0.3, 1],
+              }}
+              className={`group grid overflow-hidden rounded-3xl border shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl lg:grid-cols-12 ${phase.surface}`}
+            >
+              {/* Text Column */}
+              <div
+                className={`flex flex-col justify-between p-6 sm:p-10 lg:col-span-7 lg:p-12 ${
+                  phase.imageFirstOnDesktop ? "lg:order-2" : "lg:order-1"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-white backdrop-blur-xs sm:h-12 sm:w-12">
+                      <PhaseIcon step={phase.step} />
+                    </div>
+                    <span
+                      className={`text-xs font-semibold uppercase tracking-[0.16em] ${phase.accentText}`}
+                    >
+                      {phase.tag}
+                    </span>
+                  </div>
 
-            <div className="flex justify-between items-start relative z-10 mb-8 lg:mb-0">
-              <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-white backdrop-blur-md">
-                <Compass className="w-6 h-6 sm:w-7 sm:h-7" />
+                  <span className="font-mono text-xs tracking-widest text-white/45">
+                    {phase.step} / 03
+                  </span>
+                </div>
+
+                <div className="mt-8 max-w-xl space-y-3 sm:mt-10">
+                  <h3 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                    {phase.step}. {phase.title}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-white/85 sm:text-base">
+                    {phase.description}
+                  </p>
+                </div>
               </div>
-              <span className="text-xs tracking-widest font-mono text-white/40 group-hover:text-white/80 transition-colors duration-300">
-                PHASE_01
-              </span>
-            </div>
 
-            <div className="space-y-3 sm:space-y-4 relative z-10 max-w-xl">
-              <h3 className="font-extrabold text-xl sm:text-2xl lg:text-3xl tracking-tight">
-                1. Deep Understanding
-              </h3>
-              <p className="text-xs sm:text-sm lg:text-base text-slate-200/90 leading-relaxed font-light">
-                We take time to truly listen — exploring your story,
-                experiences, daily life, and what matters most to you or your
-                child.
-              </p>
-            </div>
-          </motion.div>
-
-          {/* CARD 2: Visual Concept Image for Understanding */}
-          <motion.div
-            initial={{ opacity: 0, x: 40 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={scrollTriggerConfig}
-            transition={{ duration: 0.6, ease: "easeOut", delay: 0.1 }}
-            className="lg:col-span-5 lg:row-span-2 relative overflow-hidden rounded-[2rem] sm:rounded-[2.5rem] border border-slate-100 group bg-slate-100 h-56 sm:h-72 lg:h-auto"
-          >
-            <Image
-              src={phase1}
-              alt="Deep listening and understanding process"
-              fill
-              className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-              sizes="(max-w-1024px) 100vw, 40vw"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#023B37]/80 via-transparent to-transparent opacity-60 group-hover:opacity-40 transition-opacity duration-500" />
-            <div className="absolute bottom-6 left-6 right-6 sm:bottom-8 sm:left-8 sm:right-8 flex justify-between items-center text-white">
-              <span className="text-[10px] sm:text-xs uppercase tracking-widest font-semibold backdrop-blur-md bg-black/20 px-3 py-1 rounded-full border border-white/10">
-                Thoughtful Exploration
-              </span>
-              <div className="h-8 w-8 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center">
-                <ArrowUpRight className="w-4 h-4" />
+              {/* Image Column */}
+              <div
+                className={`relative min-h-[240px] overflow-hidden sm:min-h-[300px] lg:col-span-5 lg:min-h-[340px] ${
+                  phase.imageFirstOnDesktop ? "lg:order-1" : "lg:order-2"
+                }`}
+              >
+                <Image
+                  src={phase.image}
+                  alt={phase.alt}
+                  fill
+                  unoptimized
+                  className="object-cover object-[50%_25%] transition-transform duration-700 ease-out group-hover:scale-105"
+                  sizes="(max-width: 1024px) 100vw, 42vw"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-[#022624]/75 via-[#022624]/20 to-transparent"
+                />
+                <div className="absolute right-4 bottom-4 left-4 flex items-center justify-between sm:right-6 sm:bottom-6 sm:left-6">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#072629]/75 px-3.5 py-1.5 text-[11px] font-medium tracking-wide text-white backdrop-blur-md">
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full bg-[#e6f46a]"
+                    />
+                    {phase.badge}
+                  </span>
+                </div>
               </div>
-            </div>
-          </motion.div>
-
-          {/* CARD 3: Visual Concept Image for Guidance */}
-          <motion.div
-            initial={{ opacity: 0, x: -40 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={scrollTriggerConfig}
-            transition={{ duration: 0.6, ease: "easeOut", delay: 0.1 }}
-            className="lg:col-span-5 lg:row-span-2 relative overflow-hidden rounded-[2rem] sm:rounded-[2.5rem] border border-slate-100 group bg-slate-100 h-56 sm:h-72 lg:h-auto order-4 lg:order-none"
-          >
-            <Image
-              src={phase2}
-              alt="Thoughtful guidance and support process"
-              fill
-              className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-              sizes="(max-w-1024px) 100vw, 40vw"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#8C6D53]/80 via-transparent to-transparent opacity-70 group-hover:opacity-50 transition-opacity duration-500" />
-            <div className="absolute bottom-6 left-6 right-6 sm:bottom-8 sm:left-8 sm:right-8 flex justify-between items-center text-white">
-              <span className="text-[10px] sm:text-xs uppercase tracking-widest font-semibold backdrop-blur-md bg-black/20 px-3 py-1 rounded-full border border-white/10">
-                Personalized Guidance
-              </span>
-              <div className="h-8 w-8 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center">
-                <ArrowUpRight className="w-4 h-4" />
-              </div>
-            </div>
-          </motion.div>
-
-          {/* CARD 4: Thoughtful Guidance */}
-          <motion.div
-            initial={{ opacity: 0, x: 40 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={scrollTriggerConfig}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-            className="lg:col-span-7 lg:row-span-2 relative group overflow-hidden bg-[#8C6D53] rounded-[2rem] sm:rounded-[2.5rem] p-6 sm:p-10 lg:p-12 flex flex-col justify-between text-white border border-[#8C6D53] transition-all duration-500 hover:-translate-y-1 min-h-[280px] lg:min-h-0 order-3 lg:order-none"
-          >
-            <div className="absolute top-0 left-0 w-64 h-64 sm:w-80 sm:h-80 rounded-full bg-[#73563F]/30 blur-[50px] sm:blur-[60px] -translate-x-12 -translate-y-12" />
-
-            <div className="flex justify-between items-start relative z-10 mb-8 lg:mb-0">
-              <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-white backdrop-blur-md">
-                <ShieldCheck className="w-6 h-6 sm:w-7 sm:h-7" />
-              </div>
-              <span className="text-xs tracking-widest font-mono text-white/40 group-hover:text-white/80 transition-colors duration-300">
-                PHASE_02
-              </span>
-            </div>
-
-            <div className="space-y-3 sm:space-y-4 relative z-10 max-w-xl">
-              <h3 className="font-extrabold text-xl sm:text-2xl lg:text-3xl tracking-tight">
-                2. Thoughtful Guidance
-              </h3>
-              <p className="text-xs sm:text-sm lg:text-base text-amber-50/90 leading-relaxed font-light">
-                We move at a careful, respectful pace — offering clear
-                strategies and practical tools while always listening to your
-                needs and preferences.
-              </p>
-            </div>
-          </motion.div>
-
-          {/* CARD 5: Empathetic Partnership */}
-          <motion.div
-            initial={{ opacity: 0, y: 50 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={scrollTriggerConfig}
-            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-12 lg:row-span-2 relative group overflow-hidden bg-gradient-to-br from-[#067F76] via-[#056b63] to-[#023B37] rounded-[2rem] sm:rounded-[2.5rem] p-6 sm:p-10 lg:p-14 flex flex-col lg:flex-row lg:items-center justify-between text-white gap-8 border border-[#067F76] transition-all duration-500 hover:-translate-y-1 order-5 lg:order-none"
-          >
-            <div className="space-y-4 sm:space-y-6 max-w-2xl relative z-10">
-              <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-white backdrop-blur-md">
-                <HeartHandshake className="w-6 h-6 sm:w-7 sm:h-7" />
-              </div>
-              <div className="space-y-1.5 sm:space-y-3">
-                <span className="text-[10px] sm:text-xs tracking-widest font-mono text-[#D6C1A0] block">
-                  PHASE_03 &bull; PARTNERSHIP
-                </span>
-                <h3 className="font-extrabold text-xl sm:text-3xl lg:text-4xl tracking-tight">
-                  3. Empathetic Partnership
-                </h3>
-              </div>
-              <p className="text-xs sm:text-sm lg:text-base text-slate-100 leading-relaxed font-light">
-                We walk alongside you as true partners — listening deeply,
-                respecting your values, and working together to create a path
-                that feels right for your family.
-              </p>
-            </div>
-
-            {/* In-card compact secondary grid composition window */}
-            <div className="w-full lg:w-[40%] h-48 sm:h-64 lg:h-full relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-inner group-hover:scale-[1.01] transition-transform duration-500 flex-shrink-0">
-              <Image
-                src={phase3}
-                alt="Supportive partnership and collaboration"
-                fill
-                className="object-cover"
-                sizes="(max-w-1024px) 100vw, 30vw"
-              />
-              <div className="absolute inset-0 bg-[#023B37]/20 mix-blend-multiply" />
-            </div>
-          </motion.div>
+            </motion.article>
+          ))}
         </div>
       </div>
     </section>

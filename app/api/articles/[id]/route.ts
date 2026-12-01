@@ -1,118 +1,66 @@
-// app/api/articles/[id]/route.ts
-// NOTE: despite the folder being named [id], this route is effectively slug-based
-// (kept as-is for the public blog page, which calls getArticleBySlug).
-// For admin edit-by-_id lookups, use /api/articles/by-id/[id] instead.
+import { NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/auth";
+import {
+  deleteArticle,
+  getArticleByIdOrSlug,
+  parseArticleInput,
+  updateArticle,
+} from "@/lib/data/articles";
+import { jsonError, readJson, serverError } from "@/lib/http";
+import { revalidateArticles } from "@/lib/revalidate";
 
-import { NextResponse } from 'next/server';
-import { connectDB } from '@/lib/mongodb';
-import Article from '@/lib/models/Article';
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
-export async function GET(
-    req: Request,
-    { params }: { params: Promise<{ id: string }> }
-) {
-    try {
-        const { id: slug } = await params;
+type Ctx = { params: Promise<{ id: string }> };
 
-        await connectDB();
-
-        let article = await Article.findOne({ slug }).lean();
-
-        if (!article) {
-            article = await Article.findOne({
-                slug: { $regex: new RegExp(`^${slug}$`, 'i') }
-            }).lean();
-        }
-
-        if (!article) {
-            return NextResponse.json({ error: "Article not found" }, { status: 404 });
-        }
-
-        return NextResponse.json(article);
-    } catch (error: any) {
-        console.error("❌ GET article error:", error);
-        return NextResponse.json({
-            error: "Failed to fetch article",
-            details: error.message
-        }, { status: 500 });
-    }
+/** GET /api/articles/:idOrSlug (admin — includes drafts and editor JSON). */
+export async function GET(req: Request, { params }: Ctx) {
+  const auth = requireAdmin(req);
+  if (!auth.ok) return auth.response;
+  const { id } = await params;
+  try {
+    const article = await getArticleByIdOrSlug(id);
+    if (!article) return jsonError("Article not found.", 404);
+    return NextResponse.json({ article });
+  } catch (error) {
+    return serverError("articles:get", error);
+  }
 }
 
-// Re-export for use in Server Components (public blog page)
-export async function getArticleBySlug(slug: string) {
-    try {
-        await connectDB();
+export async function PUT(req: Request, { params }: Ctx) {
+  const auth = requireAdmin(req);
+  if (!auth.ok) return auth.response;
+  const { id } = await params;
 
-        let post = await Article.findOne({ slug }).lean();
+  const body = await readJson(req);
+  if (!body) return jsonError("Invalid JSON body.");
+  const parsed = parseArticleInput(body);
+  if (!parsed.ok) return jsonError("Please fix the highlighted fields.", 422, { fields: parsed.errors });
 
-        if (!post) {
-            post = await Article.findOne({
-                slug: { $regex: new RegExp(`^${slug}$`, 'i') }
-            }).lean();
-        }
-
-        return post ? JSON.parse(JSON.stringify(post)) : null;
-    } catch (error: any) {
-        console.error("❌ getArticleBySlug error:", error.message);
-        return null;
-    }
+  try {
+    const previous = await getArticleByIdOrSlug(id);
+    if (!previous) return jsonError("Article not found.", 404);
+    const article = await updateArticle(previous.id, parsed.data);
+    if (!article) return jsonError("Article not found.", 404);
+    revalidateArticles([previous.slug, article.slug]);
+    return NextResponse.json({ success: true, article });
+  } catch (error) {
+    return serverError("articles:update", error);
+  }
 }
 
-export async function PUT(
-    req: Request,
-    { params }: { params: Promise<{ id: string }> }
-) {
-    try {
-        const { id } = await params;
-        await connectDB();
-        const data = await req.json();
-
-        const updatedArticle = await Article.findByIdAndUpdate(
-            id,
-            { ...data, updated_at: new Date() },
-            { new: true }
-        );
-
-        if (!updatedArticle) {
-            return NextResponse.json({ error: "Article not found" }, { status: 404 });
-        }
-
-        return NextResponse.json({
-            success: true,
-            slug: updatedArticle.slug,
-        });
-    } catch (error: any) {
-        console.error("Update error:", error);
-        return NextResponse.json({
-            error: "Failed to update article",
-            details: error.message,
-        }, { status: 500 });
-    }
-}
-
-export async function DELETE(
-    req: Request,
-    { params }: { params: Promise<{ id: string }> }
-) {
-    try {
-        const { id } = await params;
-        await connectDB();
-
-        const deletedArticle = await Article.findByIdAndDelete(id);
-
-        if (!deletedArticle) {
-            return NextResponse.json({ error: "Article not found" }, { status: 404 });
-        }
-
-        return NextResponse.json({
-            success: true,
-            message: "Article deleted successfully",
-        });
-    } catch (error: any) {
-        console.error("Delete error:", error);
-        return NextResponse.json({
-            error: "Failed to delete article",
-            details: error.message,
-        }, { status: 500 });
-    }
+export async function DELETE(req: Request, { params }: Ctx) {
+  const auth = requireAdmin(req);
+  if (!auth.ok) return auth.response;
+  const { id } = await params;
+  try {
+    const existing = await getArticleByIdOrSlug(id);
+    if (!existing) return jsonError("Article not found.", 404);
+    await deleteArticle(existing.id);
+    revalidateArticles([existing.slug]);
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    return serverError("articles:delete", error);
+  }
 }
