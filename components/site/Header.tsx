@@ -175,15 +175,13 @@ export function Header({ locale, labels, services }: HeaderProps) {
     { path: "/faq", label: labels.faq },
   ];
 
-  // Minimal text links: dark text in light mode, white text in dark mode, sage active/hover accents.
   const linkCls = (active: boolean) =>
-    `relative inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium transition-colors duration-200 ${
+    `relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-medium transition-colors duration-200 xl:px-3 ${
       active
         ? "bg-[#98d8aa]/25 text-[#111] dark:bg-[#7bc490]/20 dark:text-white"
         : "text-[#111]/70 hover:bg-[#98d8aa]/15 hover:text-[#111] dark:text-white/65 dark:hover:bg-[#7bc490]/15 dark:hover:text-white"
     }`;
 
-  // Outlined circular / pill controls with sage hover accents.
   const outlineCtl =
     "border border-[#111]/20 bg-white/80 text-[#111] transition-colors hover:border-[#7bc490] hover:bg-[#98d8aa]/20 hover:text-[#111] dark:border-white/25 dark:bg-white/[0.04] dark:text-white dark:hover:border-[#98d8aa] dark:hover:bg-[#7bc490]/20 dark:hover:text-white";
 
@@ -199,11 +197,11 @@ export function Header({ locale, labels, services }: HeaderProps) {
             : "bg-white/90 backdrop-blur-sm dark:bg-[#111]/85"
         }`}
       >
-        <div className="mx-auto flex h-[72px] w-full max-w-[1320px] items-center justify-between gap-2.5 px-4 sm:h-[76px] sm:gap-4 sm:px-6 lg:px-10">
+        <div className="mx-auto flex h-[72px] w-full max-w-[1320px] items-center justify-between gap-2 px-3.5 sm:h-[76px] sm:gap-3 sm:px-6 lg:px-8 xl:px-10">
           {/* Brand */}
           <Link
             href={href("/")}
-            className="group flex min-w-0 shrink-0 items-center gap-2.5 text-[#111] dark:text-white sm:gap-3"
+            className="group flex min-w-0 shrink items-center gap-2 text-[#111] dark:text-white sm:shrink-0 sm:gap-3"
             aria-label="ARIAD Psychological Services"
           >
             <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full border border-[#111]/20 bg-[#98d8aa]/20 transition-colors group-hover:border-[#7bc490] group-hover:bg-[#98d8aa]/35 dark:border-white/25 dark:bg-[#7bc490]/15 dark:group-hover:border-[#98d8aa] sm:h-10 sm:w-10">
@@ -213,15 +211,15 @@ export function Header({ locale, labels, services }: HeaderProps) {
                 width={30}
                 height={30}
                 priority
-                className="h-[26px] w-[26px] object-contain sm:h-[30px] sm:w-[30px]"
+                className="h-[24px] w-[24px] object-contain sm:h-[30px] sm:w-[30px]"
               />
             </span>
             <span className="flex min-w-0 flex-col leading-none">
-              <span className="inline-flex items-center gap-1.5 text-[1rem] font-semibold tracking-[-0.02em] text-[#111] dark:text-white sm:text-[1.0625rem]">
-                <span>ARIAD</span>
+              <span className="inline-flex items-center gap-1.5 truncate text-[0.95rem] font-semibold tracking-[-0.02em] text-[#111] dark:text-white sm:text-[1.0625rem]">
+                <span className="truncate">ARIAD</span>
                 <span
                   aria-hidden
-                  className="h-1.5 w-1.5 rounded-full bg-[#7bc490] dark:bg-[#98d8aa]"
+                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#7bc490] dark:bg-[#98d8aa]"
                 />
               </span>
               <span className="mt-1 hidden truncate text-[0.6875rem] text-[#111]/60 dark:text-white/60 sm:block">
@@ -232,35 +230,41 @@ export function Header({ locale, labels, services }: HeaderProps) {
 
           {/* Desktop navigation */}
           <nav aria-label={labels.primary} className="hidden lg:block">
-            <ul className="flex items-center gap-1">
+            <ul className="flex items-center gap-0.5 xl:gap-1">
               <li>
                 <div
                   ref={servicesRef}
                   className="relative"
-                  onMouseEnter={() => setServicesOpen(true)}
+                  onMouseEnter={() => {
+                    setLangOpen(false);
+                    setServicesOpen(true);
+                  }}
                   onMouseLeave={() => setServicesOpen(false)}
                 >
                   <button
                     type="button"
                     aria-expanded={servicesOpen}
                     aria-controls={servicesMenuId}
-                    onClick={() => setServicesOpen((v) => !v)}
+                    onClick={() => {
+                      setLangOpen(false);
+                      setServicesOpen((v) => !v);
+                    }}
                     className={`${linkCls(isActive("/services"))} inline-flex items-center gap-1`}
                   >
-                    {labels.services}
+                    <span>{labels.services}</span>
                     <ChevronDown
                       aria-hidden
-                      className={`h-4 w-4 transition-transform duration-200 ${servicesOpen ? "rotate-180" : ""}`}
+                      className={`h-4 w-4 shrink-0 transition-transform duration-200 ${servicesOpen ? "rotate-180" : ""}`}
                     />
                   </button>
 
-                  {/* Services dropdown (responsive width) */}
+                  {/* Services dropdown (responsive width & max height) */}
                   <div
                     id={servicesMenuId}
                     hidden={!servicesOpen}
-                    className="fixed inset-x-4 top-[72px] z-50 mx-auto max-w-[780px] pt-3 sm:inset-x-6 sm:top-[76px] lg:absolute lg:inset-x-auto lg:left-1/2 lg:top-full lg:w-[min(780px,calc(100vw-3rem))] lg:-translate-x-1/2"
+                    className="fixed inset-x-4 top-[72px] z-50 mx-auto max-w-[780px] pt-3 sm:inset-x-6 sm:top-[76px] lg:absolute lg:inset-x-auto lg:left-1/2 lg:top-full lg:w-[min(780px,calc(100vw-4rem))] lg:-translate-x-1/2"
                   >
-                    <div className="grid grid-cols-1 gap-2 rounded-3xl border border-black/10 bg-white p-2 text-[#111] shadow-xl dark:border-white/10 dark:bg-[#141416] dark:text-white dark:shadow-none md:grid-cols-12">
+                    <div className="grid max-h-[calc(100dvh-6.5rem)] grid-cols-1 gap-2 overflow-y-auto rounded-3xl border border-black/10 bg-white p-2 text-[#111] shadow-xl dark:border-white/10 dark:bg-[#141416] dark:text-white dark:shadow-none md:grid-cols-12">
                       <ul className="grid grid-cols-1 gap-1 p-2 sm:grid-cols-2 md:col-span-8">
                         {services.map((s) => (
                           <li key={s.slug}>
@@ -322,22 +326,25 @@ export function Header({ locale, labels, services }: HeaderProps) {
                 aria-expanded={langOpen}
                 aria-controls={langMenuId}
                 aria-label={`${labels.language}: ${localeMeta[locale].label}`}
-                onClick={() => setLangOpen((v) => !v)}
-                className={`${outlineCtl} inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium sm:gap-2 sm:px-3 sm:text-sm`}
+                onClick={() => {
+                  setServicesOpen(false);
+                  setLangOpen((v) => !v);
+                }}
+                className={`${outlineCtl} inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-xs font-medium sm:gap-1.5 sm:px-3 sm:text-sm`}
               >
                 <span aria-hidden className="text-sm leading-none sm:text-base">
                   {getFlagForLocale(locale)}
                 </span>
-                <span>{localeMeta[locale].short}</span>
+                <span className="uppercase">{localeMeta[locale].short}</span>
                 <ChevronDown
                   aria-hidden
-                  className={`h-3.5 w-3.5 opacity-75 transition-transform duration-200 ${langOpen ? "rotate-180" : ""}`}
+                  className={`h-3.5 w-3.5 shrink-0 opacity-75 transition-transform duration-200 ${langOpen ? "rotate-180" : ""}`}
                 />
               </button>
               <ul
                 id={langMenuId}
                 hidden={!langOpen}
-                className="absolute right-0 top-full mt-2 w-48 rounded-2xl border border-black/10 bg-white p-1.5 text-[#111] shadow-lg dark:border-white/10 dark:bg-[#141416] dark:text-white dark:shadow-none"
+                className="absolute right-0 top-full mt-2 w-48 max-w-[calc(100vw-2rem)] rounded-2xl border border-black/10 bg-white p-1.5 text-[#111] shadow-lg dark:border-white/10 dark:bg-[#141416] dark:text-white dark:shadow-none"
               >
                 {locales.map((l) => {
                   const active = l === locale;
@@ -378,12 +385,12 @@ export function Header({ locale, labels, services }: HeaderProps) {
 
             <ThemeToggle
               labels={labels.theme}
-              className="hidden md:inline-flex"
+              className="hidden shrink-0 md:inline-flex"
             />
 
             <Link
               href={href("/contact")}
-              className={`${buttonClasses(isDark ? "light" : "dark", "sm")} hidden md:inline-flex`}
+              className={`${buttonClasses(isDark ? "light" : "dark", "sm")} hidden shrink-0 whitespace-nowrap md:inline-flex`}
             >
               {labels.cta}
             </Link>
@@ -395,7 +402,7 @@ export function Header({ locale, labels, services }: HeaderProps) {
               aria-controls={sheetId}
               aria-label={mobileOpen ? labels.closeMenu : labels.openMenu}
               onClick={() => setMobileOpen((v) => !v)}
-              className={`${outlineCtl} grid h-10 w-10 place-items-center rounded-full lg:hidden`}
+              className={`${outlineCtl} grid h-10 w-10 shrink-0 place-items-center rounded-full lg:hidden`}
             >
               {mobileOpen ? (
                 <X aria-hidden className="h-5 w-5" />
@@ -416,11 +423,11 @@ export function Header({ locale, labels, services }: HeaderProps) {
         aria-label={labels.primary}
         hidden={!mobileOpen}
         data-lenis-prevent
-        className="fixed inset-x-0 bottom-0 top-[72px] z-40 overflow-y-auto border-t border-black/10 bg-white text-[#111] transition-colors duration-300 dark:border-white/10 dark:bg-[#111] dark:text-white sm:top-[76px] lg:hidden"
+        className="fixed inset-x-0 bottom-0 top-[72px] z-40 overflow-y-auto overscroll-contain border-t border-black/10 bg-white text-[#111] transition-colors duration-300 dark:border-white/10 dark:bg-[#111] dark:text-white sm:top-[76px] lg:hidden"
       >
         <nav
           aria-label={labels.primary}
-          className="mx-auto flex min-h-full max-w-xl flex-col px-4 pb-10 pt-4 sm:px-8"
+          className="mx-auto flex min-h-full max-w-xl flex-col px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-4 sm:px-8"
         >
           <ul className="divide-y divide-black/10 border-b border-black/10 dark:divide-white/10 dark:border-white/10">
             <li>
@@ -434,13 +441,13 @@ export function Header({ locale, labels, services }: HeaderProps) {
             <li>
               <details className="group">
                 <summary className="flex cursor-pointer list-none items-center justify-between py-3.5 text-xl font-medium tracking-[-0.03em] text-[#111] dark:text-white sm:py-4 sm:text-2xl [&::-webkit-details-marker]:hidden">
-                  {labels.services}
+                  <span>{labels.services}</span>
                   <ChevronDown
                     aria-hidden
-                    className="h-5 w-5 transition-transform group-open:rotate-180"
+                    className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180"
                   />
                 </summary>
-                <ul className="grid gap-1 pb-4">
+                <ul className="grid grid-cols-1 gap-1 pb-4 sm:grid-cols-2">
                   {services.map((s) => (
                     <li key={s.slug}>
                       <Link
@@ -451,7 +458,7 @@ export function Header({ locale, labels, services }: HeaderProps) {
                       </Link>
                     </li>
                   ))}
-                  <li>
+                  <li className="sm:col-span-2">
                     <Link
                       href={href("/services")}
                       className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-[#23533a] hover:bg-[#98d8aa]/20 dark:text-[#98d8aa] dark:hover:bg-[#7bc490]/15 sm:text-base"
