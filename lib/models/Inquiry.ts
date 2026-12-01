@@ -1,60 +1,42 @@
-// lib/models/Inquiry.ts
-import mongoose, { Schema, Document } from 'mongoose';
+import mongoose, { Schema, type Model, type Types } from "mongoose";
 
-export interface IInquiry extends Document {
-    name: string;
-    email: string;
-    phone: string;
-    location: string;
-    message: string;
-    created_at: Date;
-    // Optional fields you might want to add later
-    status?: 'new' | 'contacted' | 'closed';
-    read?: boolean;
+export const INQUIRY_STATUSES = ["new", "contacted", "closed"] as const;
+export type InquiryStatus = (typeof INQUIRY_STATUSES)[number];
+
+export interface InquiryDoc {
+  _id: Types.ObjectId;
+  name: string;
+  email: string;
+  phone: string;
+  location: string;
+  service?: string;
+  message: string;
+  locale?: string;
+  status: InquiryStatus;
+  read: boolean;
+  created_at: Date;
+  updated_at: Date;
 }
 
-const InquirySchema = new Schema<IInquiry>({
-    name: {
-        type: String,
-        required: true,
-        trim: true,
-    },
-    email: {
-        type: String,
-        required: true,
-        trim: true,
-        lowercase: true,
-    },
-    phone: {
-        type: String,
-        required: true,
-        trim: true,
-    },
-    location: {
-        type: String,
-        required: true,
-        trim: true,
-    },
-    message: {
-        type: String,
-        required: true,
-    },
-    created_at: {
-        type: Date,
-        default: Date.now,
-    },
-    status: {
-        type: String,
-        enum: ['new', 'contacted', 'closed'],
-        default: 'new',
-    },
-    read: {
-        type: Boolean,
-        default: false,
-    },
-});
+const InquirySchema = new Schema<InquiryDoc>(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 120 },
+    email: { type: String, required: true, trim: true, lowercase: true, maxlength: 200 },
+    phone: { type: String, required: true, trim: true, maxlength: 40 },
+    location: { type: String, required: true, trim: true, maxlength: 60 },
+    service: { type: String, trim: true, maxlength: 80, default: "" },
+    message: { type: String, required: true, maxlength: 5000 },
+    locale: { type: String, default: "en" },
+    status: { type: String, enum: INQUIRY_STATUSES, default: "new" },
+    read: { type: Boolean, default: false },
+  },
+  { timestamps: { createdAt: "created_at", updatedAt: "updated_at" } },
+);
 
-// Index for faster searches
-InquirySchema.index({ name: 1, email: 1, created_at: -1 });
+InquirySchema.index({ created_at: -1 });
+InquirySchema.index({ email: 1 });
 
-export default mongoose.models.Inquiry || mongoose.model<IInquiry>('Inquiry', InquirySchema);
+const Inquiry: Model<InquiryDoc> =
+  (mongoose.models.Inquiry as Model<InquiryDoc>) || mongoose.model<InquiryDoc>("Inquiry", InquirySchema);
+
+export default Inquiry;

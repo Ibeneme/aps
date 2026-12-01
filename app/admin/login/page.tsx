@@ -1,17 +1,13 @@
-// app/admin/login/page.tsx
-import { Metadata } from "next";
-import AdminLoginClient from "./AdminLoginClient";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { LoginForm } from "@/components/admin/LoginForm";
 
-export const metadata: Metadata = {
-  title: "Admin Login | ARIAD Psychological Services",
-  description: "Secure admin access",
-  robots: "noindex, nofollow",
-};
+export const metadata: Metadata = { title: "Sign in" };
 
 export default function AdminLoginPage() {
   return (
-    <>
-      <AdminLoginClient />
-    </>
+    <Suspense>
+      <LoginForm />
+    </Suspense>
   );
 }

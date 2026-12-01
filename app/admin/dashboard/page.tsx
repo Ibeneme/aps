@@ -1,12 +1,8 @@
-// app/admin/dashboard/page.tsx
-import { Metadata } from "next";
-import DashboardWithToggle from "./DashboardWithToggle";
+import type { Metadata } from "next";
+import { Dashboard } from "@/components/admin/Dashboard";
 
-export const metadata: Metadata = {
-  title: "Blog Dashboard | ARIAD Admin",
-  robots: "noindex, nofollow",
-};
+export const metadata: Metadata = { title: "Dashboard" };
 
-export default function BlogDashboardPage() {
-  return <DashboardWithToggle />;
+export default function AdminDashboardPage() {
+  return <Dashboard />;
 }
