@@ -20,8 +20,14 @@ const LEGACY_REDIRECTS: { source: string; destination: string }[] = [
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  // X-Frame-Options removed — CSP frame-ancestors below handles this with
+  // multi-origin support (BT production + local dev).
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  {
+    key: "Content-Security-Policy",
+    value:
+      "frame-ancestors 'self' https://www.boringthinkers.com https://boringthinkers.com http://localhost:5173",
+  },
 ];
 
 const nextConfig: NextConfig = {
