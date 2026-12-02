@@ -5,5 +5,19 @@
       "path": "/api/cron/supabase-keepalive",
       "schedule": "0 6 */2 * *"
     }
+  ],
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'self' https://www.boringthinkers.com https://boringthinkers.com http://localhost:5173"
+        }
+      ]
+    }
   ]
 }
