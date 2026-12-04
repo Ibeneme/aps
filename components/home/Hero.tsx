@@ -159,7 +159,7 @@ export function Hero({
               placeholder="blur"
               sizes="100vw"
               quality={85}
-              className="object-cover object-[72%_24%]"
+              className="-scale-x-100 object-cover object-[28%_24%]"
             />
           </div>
         </div>

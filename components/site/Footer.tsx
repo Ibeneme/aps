@@ -50,7 +50,7 @@ export function Footer({ locale, dict }: { locale: Locale; dict: Dictionary }) {
                     alt=""
                     width={30}
                     height={30}
-                    className="h-[26px] w-[26px] object-contain"
+                    className="h-[26px]  rounded-full  w-[26px] object-contain"
                   />
                 </span>
                 <span className="flex flex-col leading-none">
