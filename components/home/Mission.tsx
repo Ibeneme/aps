@@ -11,7 +11,7 @@ import { Container } from "@/components/ui/Container";
 gsap.registerPlugin(ScrollTrigger);
 
 const MISSION_IMAGE_URL =
-  "https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=1600&q=80";
+  "https://images.unsplash.com/photo-1580377968154-e234b38fcf9d?q=80&w=1740&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D";
 
 const STAT_META = [
   {

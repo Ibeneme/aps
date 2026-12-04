@@ -223,7 +223,7 @@ export function Header({ locale, labels, services }: HeaderProps) {
                 width={30}
                 height={30}
                 priority
-                className="h-[22px] w-[22px] object-contain sm:h-[30px] sm:w-[30px]"
+                className="h-[22px]  rounded-full  w-[22px] object-contain sm:h-[30px] sm:w-[30px]"
               />
             </span>
             <span className="flex flex-col leading-none">
