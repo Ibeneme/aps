@@ -59,6 +59,8 @@ export function ContactForm({
   const [message, setMessage] = useState("");
   const [company, setCompany] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
 
   const locationOptions: SelectOption[] = [
     {
@@ -83,10 +85,51 @@ export function ContactForm({
     ...services.map((s) => ({ value: s.slug, label: s.name })),
   ];
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (company) return;
-    setSubmitted(true);
+    if (sending) return;
+    setError("");
+
+    if (!location) {
+      setError("Please select a preferred location.");
+      return;
+    }
+    if (message.trim().length < 10) {
+      setError("Please share a little more detail (at least 10 characters).");
+      return;
+    }
+
+    setSending(true);
+    try {
+      const res = await fetch("/api/inquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: fullName,
+          email,
+          phone,
+          location,
+          service,
+          message,
+          company,
+          locale,
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        const fields = data?.fields ? Object.keys(data.fields).join(", ") : "";
+        throw new Error(
+          res.status === 422 && fields
+            ? `Please check: ${fields}.`
+            : data?.error || "Something went wrong. Please try again.",
+        );
+      }
+      setSubmitted(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+    } finally {
+      setSending(false);
+    }
   }
 
   return (
@@ -267,11 +310,22 @@ export function ContactForm({
               "By sending this form you agree to be contacted about your inquiry. Please don't include sensitive medical details."}
           </p>
 
+          {error && (
+            <p
+              role="alert"
+              className="rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-200"
+            >
+              {error}
+            </p>
+          )}
+
           <button
             type="submit"
-            className="group inline-flex h-12 items-center gap-2 rounded-full bg-[#98d8aa] px-6 text-sm font-semibold text-[#111] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#7bc490] dark:bg-[#7bc490] dark:hover:bg-[#98d8aa]"
+            disabled={sending}
+            aria-busy={sending}
+            className="group inline-flex h-12 disabled:cursor-not-allowed disabled:opacity-60 items-center gap-2 rounded-full bg-[#98d8aa] px-6 text-sm font-semibold text-[#111] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#7bc490] dark:bg-[#7bc490] dark:hover:bg-[#98d8aa]"
           >
-            <span>{labels.submit ?? "Send inquiry"}</span>
+            <span>{sending ? "Sending…" : (labels.submit ?? "Send inquiry")}</span>
             <ArrowUpRight
               aria-hidden="true"
               className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
-import { adminRecipients, emailShell, getTransporter, isEmailConfigured } from "@/lib/email";
+import { adminRecipients, emailShell, getTransporter, isEmailConfigured, mailFrom } from "@/lib/email";
 import { clientIp, jsonError, rateLimit, readJson, serverError } from "@/lib/http";
 import { isLocale, type Locale } from "@/lib/i18n/config";
 import { adminNotification, clientConfirmation } from "@/lib/inquiry-email";
@@ -76,18 +76,20 @@ export async function POST(req: Request) {
     await connectDB();
     const inquiry = await Inquiry.create(data);
 
-    if (isEmailConfigured()) {
+    if (!isEmailConfigured()) {
+      console.error("[inquiries] SMTP_USER / SMTP_PASS not set — inquiry saved but no emails sent.");
+    } else {
       const transporter = getTransporter();
       const confirmation = clientConfirmation(data.locale, data.name, data.location);
       const results = await Promise.allSettled([
         transporter.sendMail({
-          from: `ARIAD Psychological Services <${process.env.ZOHO_EMAIL}>`,
+          from: mailFrom(),
           to: data.email,
           subject: confirmation.subject,
           html: emailShell(confirmation.title, confirmation.html),
         }),
         transporter.sendMail({
-          from: `ARIAD Inquiries <${process.env.ZOHO_EMAIL}>`,
+          from: mailFrom("ARIAD Inquiries"),
           to: adminRecipients(),
           replyTo: data.email,
           subject: `New inquiry: ${data.name} (${data.location})`,

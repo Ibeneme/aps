@@ -3,26 +3,32 @@ import nodemailer, { type Transporter } from "nodemailer";
 
 let transporter: Transporter | null = null;
 
+const smtpUser = () => process.env.SMTP_USER || process.env.ZOHO_EMAIL || "";
+const smtpPass = () => (process.env.SMTP_PASS || process.env.ZOHO_APP_PASSWORD || "").replace(/\s/g, "");
+
 export function isEmailConfigured() {
-  return Boolean(process.env.ZOHO_EMAIL && process.env.ZOHO_APP_PASSWORD);
+  return Boolean(smtpUser() && smtpPass());
+}
+
+/** Sender address used for all outgoing mail. */
+export function mailFrom(name = "ARIAD Psychological Services") {
+  return `"${name}" <${process.env.SMTP_FROM || smtpUser()}>`;
 }
 
 export function getTransporter(): Transporter {
   if (transporter) return transporter;
+  const port = Number(process.env.SMTP_PORT || 465);
   transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST || "smtp.zoho.com",
-    port: Number(process.env.SMTP_PORT || 465),
-    secure: true,
-    auth: {
-      user: process.env.ZOHO_EMAIL,
-      pass: process.env.ZOHO_APP_PASSWORD?.replace(/\s/g, ""),
-    },
+    host: process.env.SMTP_HOST || "smtp.gmail.com",
+    port,
+    secure: port === 465,
+    auth: { user: smtpUser(), pass: smtpPass() },
   });
   return transporter;
 }
 
 export function adminRecipients(): string[] {
-  return (process.env.INQUIRY_NOTIFY_EMAILS || "info@ariadpsychservices.com,ariad@ariadpsychservices.com")
+  return (process.env.INQUIRY_NOTIFY_EMAILS || "ariad@ariadpsychservices.com")
     .split(",")
     .map((e) => e.trim())
     .filter(Boolean);

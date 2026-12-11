@@ -11,6 +11,7 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
 import {
   getPublishedArticleBySlug,
+  listPublishedArticles,
   listRelatedArticles,
 } from "@/lib/data/articles";
 import { getDictionary } from "@/lib/i18n";
@@ -26,8 +27,16 @@ export const dynamicParams = true;
 
 type Props = { params: Promise<{ lang: string; slug: string }> };
 
-export function generateStaticParams() {
-  return []; // rendered on first request, then cached (ISR)
+/** Pre-render published posts at build time; newer posts render on first request (ISR). */
+export async function generateStaticParams({
+  params,
+}: {
+  params: { lang: string };
+}) {
+  const posts = await listPublishedArticles();
+  return posts
+    .filter((p) => p.slug)
+    .map((p) => ({ lang: params.lang, slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

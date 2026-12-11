@@ -16,7 +16,8 @@ import { clinicNode, graph, organizationNode, websiteNode } from "@/lib/schema";
 import { INDEX_ROBOTS } from "@/lib/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
-export const dynamicParams = false;
+// No `dynamicParams = false` here: it is inherited by every child route and
+// would 404 on-demand pages such as /blog/[slug]. Invalid locales hit notFound() below.
 
 export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));

@@ -6,9 +6,6 @@
       "schedule": "0 6 */2 * *"
     }
   ],
-  "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
-  ],
   "headers": [
     {
       "source": "/(.*)",
