@@ -1,8 +1,11 @@
-import DOMPurify from "isomorphic-dompurify";
+import sanitizeHtml from "sanitize-html";
 
 /**
  * Allow-list sanitizer for rich text produced by the post editor.
  * Used on write (API) and again on render (defense in depth for legacy posts).
+ *
+ * Uses sanitize-html (pure JS, no jsdom): isomorphic-dompurify pulled in jsdom,
+ * which crashes on Vercel's runtime with ERR_REQUIRE_ESM.
  */
 const ALLOWED_TAGS = [
   "p", "br", "h1", "h2", "h3", "h4", "h5", "h6", "strong", "b", "em", "i", "u", "s", "del",
@@ -16,72 +19,43 @@ const ALLOWED_ATTR = [
   "rowspan", "data-color", "loading", "decoding", "lang", "dir", "class",
 ];
 
-const ALLOWED_CSS = new Set([
-  "color", "background-color", "font-size", "text-align", "font-weight", "font-style",
-  "text-decoration", "min-width", "width",
-]);
+/** Any value is allowed for these properties, except url()/expression(). */
+const SAFE_CSS_VALUE = [/^(?!.*(?:url\(|expression)).*$/i];
+const ALLOWED_STYLES = Object.fromEntries(
+  [
+    "color", "background-color", "font-size", "text-align", "font-weight", "font-style",
+    "text-decoration", "min-width", "width",
+  ].map((prop) => [prop, SAFE_CSS_VALUE]),
+);
 
-let hooksInstalled = false;
+/** Only keep classes the editor itself emits. */
+const EDITOR_CLASSES = ["tableWrapper", "selectedCell", "column-resize-handle", "table-wrap"];
 
-function installHooks() {
-  if (hooksInstalled) return;
-  hooksInstalled = true;
-
-  DOMPurify.addHook("uponSanitizeAttribute", (_node, data) => {
-    if (data.attrName === "style") {
-      const kept = data.attrValue
-        .split(";")
-        .map((rule) => rule.trim())
-        .filter((rule) => {
-          const [prop, ...rest] = rule.split(":");
-          const value = rest.join(":").toLowerCase();
-          return (
-            prop &&
-            ALLOWED_CSS.has(prop.trim().toLowerCase()) &&
-            !value.includes("url(") &&
-            !value.includes("expression")
-          );
-        })
-        .join("; ");
-      if (kept) data.attrValue = kept;
-      else data.keepAttr = false;
-    }
-    if (data.attrName === "class") {
-      // Only keep classes the editor itself emits.
-      const kept = data.attrValue
-        .split(/\s+/)
-        .filter((c) => /^(tableWrapper|selectedCell|column-resize-handle|table-wrap)$/.test(c))
-        .join(" ");
-      if (kept) data.attrValue = kept;
-      else data.keepAttr = false;
-    }
-  });
-
-  DOMPurify.addHook("afterSanitizeAttributes", (node) => {
-    const el = node as Element;
-    if (el.tagName === "A") {
-      const href = el.getAttribute("href") || "";
-      if (/^https?:\/\//i.test(href)) {
-        el.setAttribute("target", "_blank");
-        el.setAttribute("rel", "noopener noreferrer");
+const OPTIONS: sanitizeHtml.IOptions = {
+  allowedTags: ALLOWED_TAGS,
+  allowedAttributes: { "*": ALLOWED_ATTR },
+  allowedClasses: { "*": EDITOR_CLASSES },
+  allowedStyles: { "*": ALLOWED_STYLES },
+  allowedSchemes: ["http", "https", "mailto", "tel"],
+  allowedSchemesAppliedToAttributes: ["href", "src"],
+  allowProtocolRelative: false,
+  transformTags: {
+    a: (tagName, attribs) => {
+      if (/^https?:\/\//i.test(attribs.href || "")) {
+        return { tagName, attribs: { ...attribs, target: "_blank", rel: "noopener noreferrer" } };
       }
-    }
-    if (el.tagName === "IMG") {
-      el.setAttribute("loading", "lazy");
-      el.setAttribute("decoding", "async");
-      if (!el.hasAttribute("alt")) el.setAttribute("alt", "");
-    }
-  });
-}
+      return { tagName, attribs };
+    },
+    img: (tagName, attribs) => ({
+      tagName,
+      attribs: { ...attribs, loading: "lazy", decoding: "async", alt: attribs.alt ?? "" },
+    }),
+  },
+};
 
 export function sanitizeRichText(html: string | null | undefined): string {
   if (!html) return "";
-  installHooks();
-  return DOMPurify.sanitize(html, {
-    ALLOWED_TAGS,
-    ALLOWED_ATTR,
-    ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel):|\/|#)/i,
-  });
+  return sanitizeHtml(html, OPTIONS);
 }
 
 /** Wrap bare <table> elements so wide tables scroll horizontally on mobile. */
@@ -98,11 +72,4 @@ export function countWords(html: string | null | undefined): number {
   return text ? text.split(" ").length : 0;
 }
 
-export function escapeHtml(value: unknown): string {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
+export { escapeHtml } from "@/lib/escape";
