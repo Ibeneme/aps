@@ -1,6 +1,6 @@
 import "server-only";
 import type { Locale } from "@/lib/i18n/config";
-import { escapeHtml } from "@/lib/sanitize";
+import { escapeHtml } from "@/lib/escape";
 
 const copy: Record<Locale, { subject: string; title: (n: string) => string; body: (loc: string) => string; foot: string }> = {
   en: {
