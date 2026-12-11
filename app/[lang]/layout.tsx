@@ -13,7 +13,7 @@ import { bricolage } from "@/lib/fonts";
 import { getDictionary } from "@/lib/i18n";
 import { isLocale, localeMeta, locales, type Locale } from "@/lib/i18n/config";
 import { clinicNode, graph, organizationNode, websiteNode } from "@/lib/schema";
-import { INDEX_ROBOTS } from "@/lib/seo";
+import { INDEX_ROBOTS, clampDescription } from "@/lib/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 // No `dynamicParams = false` here: it is inherited by every child route and
@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   return {
     metadataBase: new URL(SITE_URL),
     title: { default: dict.meta.siteTitle, template: `%s | ARIAD` },
-    description: dict.meta.siteDescription,
+    description: clampDescription(dict.meta.siteDescription),
     applicationName: SITE_NAME,
     authors: [{ name: SITE_NAME, url: SITE_URL }],
     creator: SITE_NAME,
@@ -47,6 +47,13 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
     formatDetection: { telephone: true, email: true, address: true },
     robots: INDEX_ROBOTS,
     other: { "geo.region": "US-TX", "geo.placename": "Dallas; Houston" },
+    // Set these in Vercel to verify the site in Google Search Console / Bing Webmaster Tools.
+    verification: {
+      ...(process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : {}),
+      ...(process.env.BING_SITE_VERIFICATION
+        ? { other: { "msvalidate.01": process.env.BING_SITE_VERIFICATION } }
+        : {}),
+    },
   };
 }
 

@@ -20,7 +20,7 @@ import { localizePath, type Locale } from "@/lib/i18n/config";
 import { sanitizeRichText, wrapTables } from "@/lib/sanitize";
 import { breadcrumbNode, graph, ids, webPageNode } from "@/lib/schema";
 import { buildMetadata } from "@/lib/seo";
-import { absoluteUrl } from "@/lib/site";
+import { OG_IMAGE, absoluteUrl } from "@/lib/site";
 
 export const revalidate = 300;
 export const dynamicParams = true;
@@ -214,6 +214,35 @@ export default async function ArticlePage({ params }: Props) {
         </Container>
       </article>
 
+      {related.length > 0 && (
+        <section
+          lang={locale}
+          aria-labelledby="related-heading"
+          className="border-t border-black/10 bg-[#f6f7f8] py-16 text-[#111] dark:border-white/10 dark:bg-[#141416] dark:text-white sm:py-20"
+        >
+          <Container>
+            <h2
+              id="related-heading"
+              className="text-2xl font-medium tracking-[-0.025em] sm:text-3xl"
+            >
+              {t.related}
+            </h2>
+            <div className="mt-8 grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
+              {related.map((p) => (
+                <PostCard
+                  key={p.id}
+                  post={p}
+                  locale={locale}
+                  labels={{
+                    readMore: dict.common.readMore,
+                    minRead: dict.common.minRead,
+                  }}
+                />
+              ))}
+            </div>
+          </Container>
+        </section>
+      )}
 
       <CtaBand {...dict.home.cta} href={localizePath(locale, "/contact")} />
 
@@ -230,6 +259,7 @@ export default async function ArticlePage({ params }: Props) {
           {
             "@type": "BlogPosting",
             "@id": `${url}#article`,
+            url,
             headline: post.title,
             description: post.meta_description || post.excerpt,
             inLanguage: post.language,
@@ -237,8 +267,10 @@ export default async function ArticlePage({ params }: Props) {
             datePublished: post.created_at,
             dateModified: post.updated_at,
             articleSection: post.category,
+            keywords: post.category,
             wordCount: post.word_count,
-            ...(post.image_url ? { image: [absoluteUrl(post.image_url)] } : {}),
+            timeRequired: `PT${post.reading_minutes}M`,
+            image: [absoluteUrl(post.og_image_url || post.image_url || OG_IMAGE.path)],
             author:
               post.author === "ARIAD Team"
                 ? { "@id": ids.organization }

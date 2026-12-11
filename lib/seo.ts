@@ -50,13 +50,21 @@ interface BuildMetadataInput {
   keywords?: string[];
 }
 
+/** Trim a meta description to ~160 chars on a word boundary (what Google shows). */
+export function clampDescription(text: string, max = 160): string {
+  const clean = (text || "").replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max - 1);
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${(lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut).replace(/[\s,;:.\-–—]+$/, "")}…`;
+}
+
 /** Central metadata factory: canonical, hreflang, Open Graph, Twitter and robots. */
 export function buildMetadata(input: BuildMetadataInput): Metadata {
   const {
     locale,
     path,
     title,
-    description,
     absoluteTitle,
     type = "website",
     noindex,
@@ -64,6 +72,7 @@ export function buildMetadata(input: BuildMetadataInput): Metadata {
     article,
   } = input;
 
+  const description = clampDescription(input.description);
   const url = absoluteUrl(localizePath(locale, path));
   const canonical = input.canonical || url;
   const image = input.image
