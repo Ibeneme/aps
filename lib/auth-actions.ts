@@ -6,7 +6,7 @@ import { connectDB } from "@/lib/mongodb";
 import Admin from "@/lib/models/Admin";
 import OTP from "@/lib/models/OTP";
 import { isAllowlistedAdminEmail, signAdminToken } from "@/lib/auth";
-import { emailShell, getTransporter, isEmailConfigured } from "@/lib/email";
+import { emailShell, getTransporter, isEmailConfigured, mailFrom } from "@/lib/email";
 import { clientIp, jsonError, rateLimit, readJson, serverError } from "@/lib/http";
 
 const OTP_TTL_MS = 10 * 60 * 1000;
@@ -100,7 +100,7 @@ export async function handleAuthAction(action: string, req: Request) {
 
 async function sendOtpEmail(email: string, code: string) {
   await getTransporter().sendMail({
-    from: `"ARIAD Psychological Services" <${process.env.ZOHO_EMAIL}>`,
+    from: mailFrom(),
     to: email,
     subject: "Your ARIAD admin verification code",
     html: emailShell(
